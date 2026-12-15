@@ -25,7 +25,7 @@ const tutorialText = `[::b]Welcome to ctrl[::-]
 
 [green]Dashboard[::-]
   r refresh | ? help | q/Ctrl+C quit
-  w weather | t todos
+  w weather | t todos | s services
 
 [gray]Todos save locally as you work.[::-]
 

@@ -49,7 +49,7 @@ func newLayout(version string, todos, env, usage, battery, weather tview.Primiti
 
 	status := tview.NewTextView().
 		SetDynamicColors(true).
-		SetText("[green]HELP / STATUS[-]\n\n[gray]q[-] quit  [gray]?[-] help  [gray]r[-] refresh\n[gray]a[-] add todo  [gray]space[-] toggle  [gray]d[-] delete\n\n[gray]Tab returns to the todo list.\nWeather data: Open-Meteo[-]")
+		SetText("[green]HELP / STATUS[-]   [green]s[-] services\n\n[gray]q[-] quit  [gray]?[-] help  [gray]r[-] refresh\n[gray]a[-] add todo  [gray]space[-] toggle  [gray]d[-] delete\n\n[gray]Tab returns to the todo list.\nWeather data: Open-Meteo[-]")
 	theme.Box(status.Box, "STATUS")
 
 	warning := tview.NewTextView().
