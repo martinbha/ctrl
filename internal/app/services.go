@@ -48,6 +48,10 @@ func (d *Dashboard) handleServicesKey(event *tcell.EventKey) *tcell.EventKey {
 			d.cancelServices()
 		}
 		d.app.Stop()
+	case event.Key() == tcell.KeyEnter:
+		d.services.Toggle()
+	case event.Key() == tcell.KeyEscape && d.services.Back():
+		return nil
 	case event.Key() == tcell.KeyEscape || event.Rune() == 'q' || event.Rune() == 's':
 		if d.cancelServices != nil {
 			d.cancelServices()
