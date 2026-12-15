@@ -24,7 +24,8 @@ type Process struct {
 type Snapshot struct {
 	Processes             []Process
 	Brew, Docker, Startup []string
-	Warnings              []string
+	Unavailable           map[string]bool
+	StartupWarning        bool
 }
 
 func brewBinary() string {
@@ -76,17 +77,15 @@ func Check(ctx context.Context) Snapshot {
 	for range sources {
 		<-done
 	}
-	var snapshot Snapshot
+	snapshot := Snapshot{Unavailable: make(map[string]bool)}
 	output := map[string]string{}
 	for _, s := range sources {
 		if s.failed {
-			snapshot.Warnings = append(snapshot.Warnings, s.name+" unavailable")
+			snapshot.Unavailable[s.name] = true
 		}
 		output[s.name] = s.output
 	}
-	if skipped {
-		snapshot.Warnings = append(snapshot.Warnings, "incomplete startup configuration")
-	}
+	snapshot.StartupWarning = skipped
 	snapshot.Brew = lines(output["Homebrew"])
 	snapshot.Docker = lines(output["Docker"])
 	snapshot.combine(output, configs)
@@ -220,6 +219,7 @@ func (s *Snapshot) combine(output map[string]string, configs map[string]config) 
 			}
 		}
 	}
+	var unconfigured []string
 	for _, line := range lines(output["launchctl"]) {
 		fields := strings.Fields(line)
 		if len(fields) < 3 || fields[0] == "PID" {
@@ -227,7 +227,12 @@ func (s *Snapshot) combine(output map[string]string, configs map[string]config) 
 		}
 		label := fields[2]
 		c := configs[label]
-		s.Startup = append(s.Startup, fmt.Sprintf("%s  PID %s  exit %s%s", label, fields[0], fields[1], c.description()))
+		row := fmt.Sprintf("%s  PID %s  exit %s%s", label, fields[0], fields[1], c.description())
+		if c.Path != "" {
+			s.Startup = append(s.Startup, row)
+		} else {
+			unconfigured = append(unconfigured, row)
+		}
 		if p := processes[fields[0]]; p != nil {
 			p.Job = label
 			p.Persistent = c.KeepAlive == true
@@ -238,6 +243,8 @@ func (s *Snapshot) combine(output map[string]string, configs map[string]config) 
 		s.Startup = append(s.Startup, label+"  unlisted"+c.description())
 	}
 	slices.Sort(s.Startup)
+	slices.Sort(unconfigured)
+	s.Startup = append(s.Startup, unconfigured...)
 	for _, p := range processes {
 		s.Processes = append(s.Processes, *p)
 	}

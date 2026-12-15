@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/gdamore/tcell/v2"
+
 	"github.com/martinbhatta/ctrl/internal/probes/services"
 	serviceswidget "github.com/martinbhatta/ctrl/internal/widgets/services"
 )

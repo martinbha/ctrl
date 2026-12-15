@@ -12,7 +12,7 @@ func TestCorrelateByPID(t *testing.T) {
 		"directories": "p42\nn/Users/me/second project\np23\nn/Users/me/first",
 		"processes":   "10 1 02:00 worker\n23 10 01:23 next-server (v15)\n42 1 01:01 node server.js",
 		"executables": "23 /opt/homebrew/bin/node\n42 /opt/homebrew/bin/node\n10 /Users/me/bin/worker",
-		"launchctl":   "PID Status Label\n10 0 local.worker",
+		"launchctl":   "PID Status Label\n- 0 abc\n10 0 local.worker",
 	}, map[string]config{
 		"local.worker": {KeepAlive: true, Path: "worker.plist"},
 		"other":        {KeepAlive: map[string]any{"SuccessfulExit": false}, Path: "other.plist"},
@@ -24,7 +24,7 @@ func TestCorrelateByPID(t *testing.T) {
 	if a.Directory != "/Users/me/first" || a.Parent != "10" || a.Elapsed != "01:23" || len(a.Addresses) != 2 || a.Class() != "Development server" || b.Directory != "/Users/me/second project" {
 		t.Fatal(a, b)
 	}
-	if c.Class() != "Persistent background service" || c.Job != "local.worker" || len(s.Startup) != 2 || !strings.Contains(s.Startup[1], "conditional") {
+	if c.Class() != "Persistent background service" || c.Job != "local.worker" || len(s.Startup) != 3 || !strings.Contains(s.Startup[1], "conditional") {
 		t.Fatal(c, s.Startup)
 	}
 }

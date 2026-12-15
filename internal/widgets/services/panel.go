@@ -5,9 +5,10 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/rivo/tview"
+
 	"github.com/martinbhatta/ctrl/internal/probes/services"
 	"github.com/martinbhatta/ctrl/internal/theme"
-	"github.com/rivo/tview"
 )
 
 type Panel struct {
@@ -61,8 +62,18 @@ func (p *Panel) render() {
 		return
 	}
 	var b strings.Builder
-	if len(p.snapshot.Warnings) > 0 {
-		fmt.Fprintf(&b, "[yellow]%s[-]\n\n", strings.Join(p.snapshot.Warnings, " · "))
+	sources := [][]string{
+		{"listeners", "directories", "processes", "executables", "launchctl"},
+		{"processes", "directories", "executables", "listeners", "launchctl"},
+		{"Homebrew"}, {"launchctl"}, {"Docker"},
+	}
+	for _, source := range sources[p.tab] {
+		if p.snapshot.Unavailable[source] {
+			fmt.Fprintf(&b, "[yellow]%s unavailable[-]\n", source)
+		}
+	}
+	if p.snapshot.StartupWarning && (p.tab < 2 || p.tab == 3) {
+		b.WriteString("[yellow]Some startup files could not be read.[-]\n")
 	}
 	if p.tab < 2 {
 		count := 0
