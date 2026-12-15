@@ -42,3 +42,27 @@ func TestClassification(t *testing.T) {
 		}
 	}
 }
+
+func TestSocketAndJobInventory(t *testing.T) {
+	var s Snapshot
+	s.combine(map[string]string{
+		"listeners": "p5\ncnode\nn*:3000",
+		"TCP": `tcp4 0 0 *.3000 *.* LISTEN 0 0 1 1 node:5 0
+tcp6 0 0 ::1.8021 *.* LISTEN 0 0 1 1 launchd:1 0
+tcp4 0 0 *.80 *.* LISTEN 0 0 1 1 89 0
+tcp4 0 0 *.443 10.1.1.1.123 ESTABLISHED 0 0 1 1 client:9`,
+		"UDP": `udp4 0 0 *.3000 *.* 0 0 1 1 node:5 0
+udp6 0 0 *.3000 *.* 0 0 1 1 node:5 0
+udp4 0 0 *.5353 *.* 0 0 1 1 My App:6 0
+udp4 0 0 *.* *.* 0 0 1 1 invalid:7
+udp4 0 0 *.55123 1.1.1.1.53 0 0 1 1 client:8`,
+		"launchctl": "42 0 local.worker\n- 0 stopped",
+	}, nil)
+	byPID := map[string]Process{}
+	for _, p := range s.Processes {
+		byPID[p.PID] = p
+	}
+	if len(byPID) != 5 || len(byPID["5"].Addresses) != 1 || len(byPID["5"].UDP) != 1 || byPID["6"].Name != "My App" || byPID["1"].Addresses[0] != "[::1]:8021" || byPID["42"].Job != "local.worker" || byPID["89"].Addresses[0] != "*:80" {
+		t.Fatal(byPID)
+	}
+}

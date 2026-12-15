@@ -17,7 +17,7 @@ import (
 
 type Process struct {
 	PID, Parent, Elapsed, Command, Executable, Directory, Name, Job string
-	Addresses                                                       []string
+	Addresses, UDP                                                  []string
 	Persistent                                                      bool
 }
 
@@ -50,6 +50,8 @@ func Check(ctx context.Context) Snapshot {
 		failed bool
 	}
 	sources := []source{
+		{"TCP", []string{"netstat", "-anv", "-p", "tcp"}, "", false},
+		{"UDP", []string{"netstat", "-anv", "-p", "udp"}, "", false},
 		{"listeners", []string{"lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "-Fpcn"}, "", false},
 		{"directories", []string{"lsof", "-nP", "-d", "cwd", "-Fpn"}, "", false},
 		{"processes", []string{"ps", "-axww", "-o", "pid=,ppid=,etime=,command="}, "", false},
@@ -191,6 +193,8 @@ func (s *Snapshot) combine(output map[string]string, configs map[string]config) 
 			p.Name = filepath.Base(p.Executable)
 		}
 	}
+	mergeSockets(output["TCP"], lookup)
+	mergeSockets(output["UDP"], lookup)
 	for _, key := range []string{"listeners", "directories"} {
 		var p *Process
 		for _, line := range lines(output[key]) {
@@ -233,7 +237,11 @@ func (s *Snapshot) combine(output map[string]string, configs map[string]config) 
 		} else {
 			unconfigured = append(unconfigured, row)
 		}
-		if p := processes[fields[0]]; p != nil {
+		if pid, err := strconv.Atoi(fields[0]); err == nil && pid > 0 {
+			p := lookup(fields[0])
+			if p.Name == "" {
+				p.Name = label
+			}
 			p.Job = label
 			p.Persistent = c.KeepAlive == true
 		}
@@ -269,7 +277,7 @@ func (p Process) Class() string {
 		return "Infrastructure service"
 	case p.Persistent:
 		return "Persistent background service"
-	case strings.HasPrefix(p.Executable, "/System/"):
+	case strings.HasPrefix(p.Executable, "/System/"), strings.HasPrefix(p.Executable, "/usr/libexec/"), strings.HasPrefix(p.Executable, "/usr/sbin/"), strings.HasPrefix(p.Job, "com.apple."), p.PID == "1":
 		return "macOS system component"
 	case strings.HasPrefix(p.Executable, "/Applications/"):
 		return "Installed application or helper"
@@ -277,6 +285,9 @@ func (p Process) Class() string {
 		return "Development server"
 	case strings.HasPrefix(p.Executable, "/Users/") && strings.HasPrefix(p.Executable, strings.TrimSuffix(p.Directory, "/")+"/") && p.Directory != "" && p.Directory != "/":
 		return "Project-related process"
+	}
+	if p.Job != "" {
+		return "Background service"
 	}
 	return "Other process"
 }
