@@ -33,6 +33,10 @@ func TestCorrelateByPID(t *testing.T) {
 }
 
 func TestClassification(t *testing.T) {
+	extension := Process{Executable: "/Library/SystemExtensions/id/network.systemextension/Contents/MacOS/network"}
+	if extension.Class() != "Installed application or helper" {
+		t.Fatal(extension.Class())
+	}
 	for want, p := range map[string]Process{
 		"Infrastructure service":          {Name: "beam.smp", Command: "beam.smp -s rabbit boot"},
 		"Installed application or helper": {Executable: "/Applications/My App.app/helper"},

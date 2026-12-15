@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 
 	"github.com/martinbhatta/ctrl/internal/probes/services"
 )
@@ -42,7 +43,7 @@ func TestServiceTabs(t *testing.T) {
 		return b.String()
 	}
 	text := screenText()
-	t.Log("\n" + text)
+
 	for _, want := range []string{"PORTS · 2", "demo · node", "3000", "5353", "6 Jobs"} {
 		if !strings.Contains(text, want) {
 			t.Fatal(text)
@@ -64,6 +65,14 @@ func TestServiceTabs(t *testing.T) {
 	p.Toggle()
 	if strings.Contains(screenText(), "private.js") {
 		t.Fatal("command still visible")
+	}
+	p.Back()
+	app := tview.NewApplication()
+	app.SetFocus(p)
+	p.InputHandler()(tcell.NewEventKey(tcell.KeyDown, 0, 0), func(x tview.Primitive) { app.SetFocus(x) })
+	p.Toggle()
+	if text := screenText(); !strings.Contains(text, "*:5353") {
+		t.Fatal(text)
 	}
 	for _, step := range []struct {
 		key  rune

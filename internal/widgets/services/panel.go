@@ -26,7 +26,7 @@ type Panel struct {
 
 func NewPanel() *Panel {
 	p := &Panel{Flex: tview.NewFlex().SetDirection(tview.FlexRow), body: tview.NewTextView().SetDynamicColors(true).SetWordWrap(true)}
-	tabs := tview.NewTextView().SetText("1 Ports  2 Procs  3 Brew  4 Startup  5 Docker 6 Jobs").SetTextAlign(tview.AlignCenter)
+	tabs := tview.NewTextView().SetText("1 Ports  2 Proc  3 Brew  4 Startup  5 Docker  6 Jobs").SetTextAlign(tview.AlignCenter)
 	p.keys = tview.NewTextView().SetTextAlign(tview.AlignCenter)
 	p.keys.SetTextColor(theme.ColorMuted)
 	p.table = tview.NewTable().SetSelectable(true, false).SetFixed(1, 0)
@@ -37,7 +37,6 @@ func NewPanel() *Panel {
 
 func (p *Panel) Loading() {
 	p.loading = true
-	p.commands = false
 	p.render()
 }
 
@@ -162,6 +161,7 @@ func (p *Panel) inventory(title, warnings string) {
 		count++
 	}
 	if count == 0 {
+		theme.Box(p.body.Box, title+" · 0")
 		p.body.SetText(warnings + "No matching processes reported.")
 		return
 	}
@@ -169,7 +169,7 @@ func (p *Panel) inventory(title, warnings string) {
 	p.table.Clear()
 	row := 0
 	label := func(text string) {
-		p.table.SetCell(row, 0, tview.NewTableCell(text).SetSelectable(false).SetMaxWidth(21))
+		p.table.SetCell(row, 0, tview.NewTableCell(text).SetSelectable(false).SetMaxWidth(23))
 		row++
 	}
 	header := "Process / project"

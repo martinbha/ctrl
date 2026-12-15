@@ -302,7 +302,7 @@ func (p Process) Class() string {
 		return "Persistent background service"
 	case strings.HasPrefix(p.Executable, "/System/"), strings.HasPrefix(p.Executable, "/usr/libexec/"), strings.HasPrefix(p.Executable, "/usr/sbin/"), strings.HasPrefix(p.Job, "com.apple."), p.PID == "1":
 		return "macOS system component"
-	case strings.HasPrefix(p.Executable, "/Applications/"):
+	case strings.HasPrefix(p.Executable, "/Applications/"), strings.HasPrefix(p.Executable, "/Library/SystemExtensions/"):
 		return "Installed application or helper"
 	case strings.HasPrefix(name, "next-server") || (name == "node" || strings.HasPrefix(name, "python") || name == "bun" || name == "deno") && (len(p.Addresses) > 0 || strings.Contains(cmd, "next dev") || strings.Contains(cmd, "http.server") || strings.Contains(cmd, "runserver") || strings.Contains(cmd, "/vite")):
 		return "Development server"
