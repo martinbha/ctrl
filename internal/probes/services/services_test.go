@@ -1,6 +1,9 @@
 package services
 
 import (
+	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -64,5 +67,26 @@ udp4 0 0 *.55123 1.1.1.1.53 0 0 1 1 client:8`,
 	}
 	if len(byPID) != 5 || len(byPID["5"].Addresses) != 1 || len(byPID["5"].UDP) != 1 || byPID["6"].Name != "My App" || byPID["1"].Addresses[0] != "[::1]:8021" || byPID["42"].Job != "local.worker" || byPID["89"].Addresses[0] != "*:80" {
 		t.Fatal(byPID)
+	}
+}
+
+func TestStartupIssues(t *testing.T) {
+	dir := t.TempDir()
+	for name, data := range map[string]string{"empty": "<plist><dict/></plist>", "good": "<plist><dict><key>Label</key><string>worker</string><key>KeepAlive</key><true/></dict></plist>", "bad": "not a plist <"} {
+		if err := os.WriteFile(filepath.Join(dir, name+".plist"), []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink("missing", filepath.Join(dir, "link.plist")); err != nil {
+		t.Fatal(err)
+	}
+	configs, issues := readConfigs(context.Background(), []string{dir})
+	if configs["worker"].KeepAlive != true || len(issues) != 3 {
+		t.Fatal(configs, issues)
+	}
+	for _, want := range []string{"empty.plist — missing Label", "link.plist — broken link to missing", "bad.plist — invalid plist"} {
+		if !strings.Contains(strings.Join(issues, "\n"), want) {
+			t.Fatal(issues)
+		}
 	}
 }

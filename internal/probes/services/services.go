@@ -25,7 +25,7 @@ type Snapshot struct {
 	Processes             []Process
 	Brew, Docker, Startup []string
 	Unavailable           map[string]bool
-	StartupWarning        bool
+	StartupIssues         []string
 }
 
 func brewBinary() string {
@@ -87,7 +87,7 @@ func Check(ctx context.Context) Snapshot {
 		}
 		output[s.name] = s.output
 	}
-	snapshot.StartupWarning = skipped
+	snapshot.StartupIssues = skipped
 	snapshot.Brew = lines(output["Homebrew"])
 	snapshot.Docker = lines(output["Docker"])
 	snapshot.combine(output, configs)
@@ -107,46 +107,69 @@ type config struct {
 	Path      string `plist:"-"`
 }
 
-func startupConfigs(ctx context.Context) (map[string]config, bool) {
+func startupConfigs(ctx context.Context) (map[string]config, []string) {
 	dirs := []string{"/Library/LaunchAgents", "/Library/LaunchDaemons"}
 	if home, err := os.UserHomeDir(); err == nil {
 		dirs = append(dirs, filepath.Join(home, "Library/LaunchAgents"))
 	}
+	return readConfigs(ctx, dirs)
+}
+
+func readConfigs(ctx context.Context, dirs []string) (map[string]config, []string) {
 	result := map[string]config{}
-	skipped := false
+	var issues []string
 	for _, dir := range dirs {
 		entries, err := os.ReadDir(dir)
 		if err != nil && !os.IsNotExist(err) {
-			skipped = true
+			issues = append(issues, err.Error())
 		}
 		for _, entry := range entries {
 			if ctx.Err() != nil {
-				return result, true
+				return result, append(issues, "Startup scan interrupted in "+dir)
 			}
 			if !strings.HasSuffix(entry.Name(), ".plist") {
 				continue
 			}
 			path := filepath.Join(dir, entry.Name())
-			info, err := os.Stat(path)
-			if err != nil || !info.Mode().IsRegular() || info.Size() > 4<<20 {
-				skipped = true
-				continue
-			}
-			data, err := os.ReadFile(path)
+			c, err := readConfig(path)
 			if err != nil {
-				skipped = true
+				issues = append(issues, path+" — "+err.Error())
 				continue
 			}
-			var c config
-			if _, err := plist.Unmarshal(data, &c); err != nil || c.Label == "" {
-				skipped = true
-				continue
-			}
-			c.Path = path
 			result[c.Label] = c
 		}
 	}
-	return result, skipped
+	return result, issues
+}
+
+func readConfig(path string) (config, error) {
+	var c config
+	info, err := os.Stat(path)
+	switch {
+	case os.IsNotExist(err):
+		if target, linkErr := os.Readlink(path); linkErr == nil {
+			return c, fmt.Errorf("broken link to %s", target)
+		}
+		return c, err
+	case err != nil:
+		return c, err
+	case !info.Mode().IsRegular():
+		return c, fmt.Errorf("not a regular file")
+	case info.Size() > 4<<20:
+		return c, fmt.Errorf("larger than 4 MiB")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return c, err
+	}
+	if _, err := plist.Unmarshal(data, &c); err != nil {
+		return c, fmt.Errorf("invalid plist")
+	}
+	if strings.TrimSpace(c.Label) == "" {
+		return c, fmt.Errorf("missing Label")
+	}
+	c.Path = path
+	return c, nil
 }
 
 func (c config) description() string {

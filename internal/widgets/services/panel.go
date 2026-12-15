@@ -72,8 +72,12 @@ func (p *Panel) render() {
 			fmt.Fprintf(&b, "[yellow]%s unavailable[-]\n", source)
 		}
 	}
-	if p.snapshot.StartupWarning && (p.tab < 2 || p.tab == 3) {
-		b.WriteString("[yellow]Some startup files could not be read.[-]\n")
+	if p.tab == 3 && len(p.snapshot.StartupIssues) > 0 {
+		fmt.Fprintf(&b, "[yellow]Skipped startup entries (%d)[-]\n", len(p.snapshot.StartupIssues))
+		for _, issue := range p.snapshot.StartupIssues {
+			b.WriteString(tview.Escape(issue) + "\n")
+		}
+		b.WriteByte('\n')
 	}
 	if p.tab < 2 {
 		count := 0
