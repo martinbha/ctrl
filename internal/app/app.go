@@ -18,6 +18,7 @@ import (
 	batterywidget "github.com/martinbhatta/ctrl/internal/widgets/battery"
 	envwidget "github.com/martinbhatta/ctrl/internal/widgets/env"
 	helpwidget "github.com/martinbhatta/ctrl/internal/widgets/help"
+	serviceswidget "github.com/martinbhatta/ctrl/internal/widgets/services"
 	todowidget "github.com/martinbhatta/ctrl/internal/widgets/todo"
 	usagewidget "github.com/martinbhatta/ctrl/internal/widgets/usage"
 	weatherwidget "github.com/martinbhatta/ctrl/internal/widgets/weather"
@@ -54,6 +55,8 @@ type Dashboard struct {
 	todoStore          *store.TodoStore
 	probes             []probes.Probe
 	weatherClient      weatherChecker
+	services           *serviceswidget.Panel
+	cancelServices     context.CancelFunc
 	helpVisible        bool
 	todoOverlayVisible bool
 }
@@ -132,6 +135,9 @@ func (d *Dashboard) configure() {
 }
 
 func (d *Dashboard) handleKey(event *tcell.EventKey) *tcell.EventKey {
+	if d.services != nil {
+		return d.handleServicesKey(event)
+	}
 	if d.todoOverlayVisible {
 		switch event.Key() {
 		case tcell.KeyEscape:
@@ -194,6 +200,9 @@ func (d *Dashboard) handleKey(event *tcell.EventKey) *tcell.EventKey {
 			return nil
 		case '?':
 			d.showHelp()
+			return nil
+		case 's':
+			d.showServices()
 			return nil
 		case 'w':
 			d.app.SetFocus(d.weather.Primitive())
@@ -506,7 +515,7 @@ func (d *Dashboard) setFooter(text string) {
 }
 
 func (d *Dashboard) defaultFooter() string {
-	return "a add | e edit | space complete | d delete | w weather | t todos | r refresh | ? help | q quit | Weather: Open-Meteo"
+	return "s services | a add | e edit | space complete | d delete | w weather | t todos | r refresh | ? help | q quit | Weather: Open-Meteo"
 }
 
 func centeredPrimitive(primitive tview.Primitive, width int, height int) tview.Primitive {
