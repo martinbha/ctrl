@@ -27,6 +27,18 @@ type Snapshot struct {
 	Warnings              []string
 }
 
+func brewBinary() string {
+	if path, err := exec.LookPath("brew"); err == nil {
+		return path
+	}
+	for _, path := range []string{"/opt/homebrew/bin/brew", "/usr/local/bin/brew"} {
+		if _, err := exec.LookPath(path); err == nil {
+			return path
+		}
+	}
+	return "brew"
+}
+
 func Check(ctx context.Context) Snapshot {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -42,7 +54,7 @@ func Check(ctx context.Context) Snapshot {
 		{"processes", []string{"ps", "-axww", "-o", "pid=,ppid=,etime=,command="}, "", false},
 		{"executables", []string{"ps", "-axww", "-o", "pid=,comm="}, "", false},
 		{"launchctl", []string{"launchctl", "list"}, "", false},
-		{"Homebrew", []string{"brew", "services", "list"}, "", false},
+		{"Homebrew", []string{brewBinary(), "services", "list"}, "", false},
 		{"Docker", []string{"docker", "ps", "--format", "{{.Names}}  {{.Image}}  {{.Status}}  {{.Ports}}"}, "", false},
 	}
 	done := make(chan struct{}, len(sources))
